@@ -1,0 +1,24 @@
+name: tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: python -m pytest -n 4
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb python3-tk python3-venv
+      - run: python3 -m venv --system-site-packages .venv
+      - run: .venv/bin/pip install -r requirements.txt -r requirements-dev.txt customtkinter==6.0.0
+      - run: xvfb-run -a .venv/bin/python -m pytest -n 4

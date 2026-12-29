@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.log
+# Claves de emparejamiento y dirección propia: nunca deben publicarse
+keys.json
+identity.json
+app.json
+# Notas personales
+CLAUDE.md
+CLAUDE.local.md
+.claude/settings.local.json
