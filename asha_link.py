@@ -28,6 +28,7 @@ log = logging.getLogger("asha")
 SDU_BYTES = FRAME_BYTES + 1  # número de secuencia + G.722
 FRAME_SECONDS = 0.020
 MAX_BEHIND = 8  # el audífono guarda como mucho 8 tramas
+MUTES_BEHIND = 5  # desde 100 ms de retraso se le da por mudo; visto con 120 ms, y sin atascos el retraso es 0
 STUCK_SECONDS = 4.0  # sin poder enviar nada: el enlace está muerto aunque nadie haya avisado
 RESTART_EVERY = 2.0  # segundos entre reinicios del sonido, por si la radio va mal un rato
 OP_START, OP_STOP = 1, 2
@@ -416,6 +417,7 @@ class AshaLink:
                 self.skipped += due - MAX_BEHIND
                 due_base += due - MAX_BEHIND
                 due = MAX_BEHIND
+            if due > MUTES_BEHIND:
                 self._restart_pending = self._restart_pending or "La radio se ha atascado; reinicio el sonido del audífono."
             if self._restart_pending and self._can_send() and now - start >= RESTART_EVERY:
                 reason, self._restart_pending = self._restart_pending, None

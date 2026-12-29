@@ -38,7 +38,8 @@ conexión. `pytest.ini` usa `--capture=sys` porque con la captura normal Tk fall
 - **Rechazar los cambios de ritmo que pide el audífono** (20-30 ms). ASHA necesita 20 ms exactos; al aceptarlos
   la conexión se cortaba. El rechazo está en uso, pero no se ha aislado su efecto.
 - **Tras un atasco de la radio el audífono puede quedarse mudo**: sigue conectado y confirma cada trama, pero no
-  suena. Stop + Start por el punto de control lo despierta sin desconectar.
+  suena. Stop + Start por el punto de control lo despierta sin desconectar. Basta un atasco de 120 ms, aunque no se
+  pierda ninguna trama: por eso se reinicia desde 100 ms (`MUTES_BEHIND`).
 - **Buscar solo en PHY 1M.** Con 1M + Coded no aparecía nada en la AX201.
 - **Para que Windows suelte la tarjeta Intel** hay que parar los servicios Bluetooth y desactivar además el
   dispositivo Intel Smart Sound para audio Bluetooth. No se usa `usbipd bind --force`: exige reiniciar.

@@ -3,6 +3,7 @@
 import asyncio
 import pathlib
 import sys
+import time
 
 import av
 import numpy as np
@@ -19,6 +20,29 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent.parent))
 import asha_audio as audio
 import asha_link as link_module
 from asha_bridge import load_config
+
+
+class SteadyClock:
+    """Avanza como mucho una trama por consulta: un tirón del PC no debe parecer un atasco de la radio."""
+
+    def __init__(self):
+        self._real = self._now = time.perf_counter()
+
+    def perf_counter(self):
+        real = time.perf_counter()
+        self._now += min(real - self._real, link_module.FRAME_SECONDS)
+        self._real = real
+        return self._now
+
+    def jump(self, seconds):
+        self._now += seconds
+
+
+@pytest.fixture(autouse=True)
+def clock(monkeypatch):
+    steady = SteadyClock()
+    monkeypatch.setattr(link_module, "time", steady)
+    return steady
 
 
 def make_device(link, config, public):
@@ -112,8 +136,8 @@ def test_stall_never_merges_frames(tmp_path):
     asyncio.run(run())
 
 
-@pytest.mark.parametrize("cause", ["stall", "beep"])
-def test_wakes_up_an_aid_that_went_mute(tmp_path, cause):
+@pytest.mark.parametrize("cause", ["stall", "short_stall", "beep"])
+def test_wakes_up_an_aid_that_went_mute(tmp_path, clock, cause):
     """Visto en el audífono real: tras un atasco confirma las tramas pero calla hasta el siguiente Start."""
 
     async def run():
@@ -130,6 +154,8 @@ def test_wakes_up_an_aid_that_went_mute(tmp_path, cause):
             saved, link._channel.credits = link._channel.credits, -1000
             await asyncio.sleep(0.5)
             link._channel.credits = saved
+        elif cause == "short_stall":
+            clock.jump(0.12)  # se envía todo con retraso, sin perder ninguna trama
         else:
             link.play_test_tone(0.5)
         await task
